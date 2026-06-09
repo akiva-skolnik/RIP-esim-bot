@@ -5,6 +5,7 @@ from collections import defaultdict
 from csv import writer
 from datetime import datetime, timedelta
 from io import BytesIO, StringIO
+from typing import Tuple
 
 import matplotlib.axes
 import matplotlib.lines
@@ -869,7 +870,7 @@ class Eco(Cog, command_attrs={"cooldown_after_parsing": True, "ignore_extra": Fa
                     values = tuple(values[i] / increase if i != inc_index else values[i] for i in range(len(values)))
 
                 for parameter, value in zip(parameters, values):
-                    data, percentages, _ = await calc_upgrades(parameter, value, upgrades_per_stat)
+                    data, percentages, _ = await calc_upgrades(parameter, value, upgrades_per_stat, allow_upgraded_value=True)
                     if data:
                         line = await self.plot_percentages(ax, percentages)
                         lines.append((percentages[0], line))
@@ -913,7 +914,7 @@ class Eco(Cog, command_attrs={"cooldown_after_parsing": True, "ignore_extra": Fa
             labels = []
             for name, value in zip(parameters, values):
                 parameter = all_parameters_by_value.get(name, "production")
-                data, percentages, _ = await calc_upgrades(parameter, value, upgrades_per_stat)
+                data, percentages, _ = await calc_upgrades(parameter, value, upgrades_per_stat, allow_upgraded_value=True)
                 if data:
                     await self.plot_percentages(ax, percentages)
                     labels.append(name)
@@ -965,7 +966,8 @@ class Eco(Cog, command_attrs={"cooldown_after_parsing": True, "ignore_extra": Fa
         return line
 
 
-async def calc_upgrades(parameter: str, value: float, upgrades_per_stat: dict) -> (list, list, str):
+async def calc_upgrades(parameter: str, value: float, upgrades_per_stat: dict,
+                        allow_upgraded_value: bool = False) -> Tuple[list, list, str]:
     """Calculate upgrades."""
     # TODO: test
     ranges = {"max": (0, 2, 4, 6, 8, 12, 16, 20, 22),
@@ -1004,6 +1006,8 @@ async def calc_upgrades(parameter: str, value: float, upgrades_per_stat: dict) -
     try:
         quality = next(i for i, x in enumerate(ranges) if x >= value)
     except StopIteration:
+        if allow_upgraded_value:
+            return [], (), len(ranges) - 1
         raise BadArgument(f"`{parameter.title()}` can be between {ranges[0]} and {ranges[-1]} only!")
 
     lowest = ranges[quality - 1]  # there's not Q0
