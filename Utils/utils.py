@@ -886,17 +886,34 @@ def strip(data: Iterable[str], apply_function: Optional[Callable] = None) -> tup
         return tuple(filter(None, map(str.strip, data)))
 
 
+def get_profile_medal(tree: HtmlElement, index: int) -> str:
+    medal_text = next((
+        "".join(findall(r"\d+", text))
+        for text in tree.xpath(
+            f"(//*[@id='medals']/div[contains(concat(' ', normalize-space(@class), ' '), ' flex-column ')])"
+            f"[{index}]//strong/text()"
+        )
+        if "".join(findall(r"\d+", text))
+    ), "")
+    if medal_text:
+        return medal_text
+
+    medal_text = next((
+        text.replace("x", "").strip()
+        for text in tree.xpath(f"//*[@id='medals']//ul//li[{index}]//div//text()")
+        if text.strip()
+    ), "")
+    if medal_text:
+        return medal_text
+
+    medal_icon = tree.xpath(f"//*[@id='medals']//ul//li[{index}]/img/@src")
+    if medal_icon and "emptyMedal" not in medal_icon[0]:
+        return "1"
+    return "0"
+
+
 def get_profile_medals(tree: HtmlElement) -> list[str]:
-    profile_medals = []
-    for i in range(1, 11):
-        medals_list = tree.xpath(f"//*[@id='medals']//ul//li[{i}]//div//text()")
-        if medals_list:
-            profile_medals.extend([x.replace("x", "") for x in medals_list])
-        elif "emptyMedal" not in tree.xpath(f"//*[@id='medals']//ul//li[{i}]/img/@src")[0]:
-            profile_medals.append("1")
-        else:
-            profile_medals.append("0")
-    return profile_medals
+    return [get_profile_medal(tree, i) for i in range(1, 11)]
 
 
 def get_current_time_str(timezone_aware: bool = True, _format: str = date_format) -> str:

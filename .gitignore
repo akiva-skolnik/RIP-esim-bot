@@ -108,9 +108,10 @@ ENV/
 # Vagrant
 .vagrant
 
-# Custom user configuration
+# Custom user files
 config.json
 todo.txt
+playground/
 
 # xmlrunner unittest XML reports
 TEST-**.xml

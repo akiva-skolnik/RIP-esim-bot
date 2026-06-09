@@ -76,7 +76,7 @@ class Stats(Cog, command_attrs={"cooldown_after_parsing": True, "ignore_extra": 
                 count += 1
                 msg = await utils.update_percent(count, (last_page - 2) * 24 + len(ids), msg)
                 profile_tree = await utils.get_content(f"{base_url}profile.html?id={user_id}")
-                bh_medals = profile_tree.xpath("//*[@id='medals']//ul//li[7]//div")[0].text.replace("x", "")
+                bh_medals = utils.get_profile_medal(profile_tree, index=7)
                 cs = profile_tree.xpath("//div[@class='profile-data newProfileData']//div[12]//span[1]//span[1]")
                 csv_writer.writerow([nick, cs[0].text if cs else "Unknown", bh_medals])
                 await utils.custom_delay(interaction)
