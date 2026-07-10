@@ -248,8 +248,9 @@ class General(Cog):
 
         result = []
         find_time = await utils.find_one("time_online", server)
-        last_update = find_time["_headers"][-1]
-        embed.set_footer(text="Last Update: " + last_update)
+        if "_headers" in find_time:
+            last_update = find_time["_headers"][-1]
+            embed.set_footer(text="Last Update: " + last_update)
         for index, (citizen_id, v) in enumerate(find_time.items(), 1):
             if citizen_id == "_headers":
                 continue
