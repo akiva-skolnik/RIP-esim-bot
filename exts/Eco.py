@@ -31,7 +31,7 @@ class Eco(Cog, command_attrs={"cooldown_after_parsing": True, "ignore_extra": Fa
     """Economy Commands."""
     options = ("iron", "grain", "oil", "stone", "wood", "diamonds")
     product_gids = {"primera": 6602346, "secura": 1142213909, "suna": 1317638633, "alpha": 1073258602,
-                    'luxia': 1542255867, "muna": 400501093, "riva": 1480252949}
+                    'luxia': 1542255867, "riva": 1480252949, "runa": 67987169}
 
     def __init__(self, bot) -> None:
         self.bot = bot
