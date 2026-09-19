@@ -228,8 +228,11 @@ def extract_player_details(player_profile_link: str, tree: fromstring) -> dict:
     """Extract player details such as whether they are premium and their buffs."""
     try:
         premium = len(tree.xpath('//*[@class="premium-account"]')) == 1
-        citizenship = tree.xpath('//*[@class="profile-row newProfileRow" and span = "Citizenship"]/span/span/text()')[0]
-        damage = tree.xpath('//*[@class="profile-row newProfileRow"]/span/text()')[2]
+        try:
+            citizenship = tree.xpath('//*[contains(@class, "profile-row") and contains(@class, "newProfileRow") and span = "Citizenship"]/span/span/text()')[0]
+        except IndexError:
+            citizenship = "unknown"
+        damage = tree.xpath('//*[contains(@class, "profile-row") and contains(@class, "newProfileRow")]/span/text()')[2]
         buffs_debuffs = [
             x.split("/specialItems/")[-1].split(".png")[0] for x in tree.xpath(
                 '//*[@class="profile-row" and (strong="Debuffs" or strong="Buffs")]//img/@src') if

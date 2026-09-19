@@ -545,7 +545,7 @@ class Battle(Cog):
         for index in range(200):
             tree = await utils.get_locked_content(f'{base_url}profile.html?id={citizen_id}', index == 0)
             birthday = int(tree.xpath(
-                '//*[@class="profile-row newProfileRow" and span = "Birthday"]/span/text()')[0].split()[-1])
+                '//*[contains(@class, "profile-row") and contains(@class, "newProfileRow") and span = "Birthday"]/span/text()')[0].split()[-1])
             if not today:  # first citizen
                 today = birthday
             if today - birthday <= 3:
@@ -711,7 +711,7 @@ class Battle(Cog):
             if extra_premium_info:
                 tree = await utils.get_content(f"{base_url}profile.html?id={row['id']}")
                 try:
-                    dmg = tree.xpath('//*[@class="profile-row newProfileRow"]/span/text()')[2]
+                    dmg = tree.xpath('//*[contains(@class, "profile-row") and contains(@class, "newProfileRow")]/span/text()')[2]
                 except IndexError:
                     continue
                 buffs, debuffs = utils.get_buffs_debuffs(tree)
