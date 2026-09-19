@@ -48,7 +48,7 @@ async def update_buffs(server: str) -> None:
 
                 # Pause to comply with server request limits
                 await asyncio.sleep(0.37)
-                tree = await utils.get_content(profile_link)
+                tree = await utils.get_locked_content(profile_link)
                 player_details = utils.extract_player_details(profile_link, tree)
 
                 # Update the player data if they are buffed

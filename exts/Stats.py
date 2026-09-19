@@ -65,7 +65,7 @@ class Stats(Cog, command_attrs={"cooldown_after_parsing": True, "ignore_extra": 
         csv_writer = writer(output)
         break_main = False
         for page in range(1, last_page):
-            tree = await utils.get_content(f'{link}&page={page}')
+            tree = await utils.get_locked_content(f'{link}&page={page}')
             ids = utils.get_ids_from_path(tree, '//td/div[3]//div/a')
             nicks = [x.strip() for x in tree.xpath('//td/div[3]//span[contains(@class,"citizenName")]/text()') if
                      x.strip()]
@@ -75,7 +75,7 @@ class Stats(Cog, command_attrs={"cooldown_after_parsing": True, "ignore_extra": 
                     break
                 count += 1
                 msg = await utils.update_percent(count, (last_page - 2) * 24 + len(ids), msg)
-                profile_tree = await utils.get_content(f"{base_url}profile.html?id={user_id}")
+                profile_tree = await utils.get_locked_content(f"{base_url}profile.html?id={user_id}")
                 bh_medals = utils.get_profile_medal(profile_tree, index=7)
                 cs = profile_tree.xpath("//div[@class='profile-data newProfileData']//div[12]//span[1]//span[1]")
                 csv_writer.writerow([nick, cs[0].text if cs else "Unknown", bh_medals])

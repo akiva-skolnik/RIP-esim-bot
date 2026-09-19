@@ -313,7 +313,7 @@ def camel_case_merge(identifier: str) -> str:
 
 
 async def get_content(link: str, return_type: str = "", method: str = "get", session: ClientSession = None,
-                      throw: bool = False) -> list[dict] | dict | HtmlElement:
+                      throw: bool = False, allow_locked_content: bool = True) -> list[dict] | dict | HtmlElement:
     """Get content."""
     if not return_type:
         if "api" in link or link.startswith(api_url):
@@ -333,6 +333,8 @@ async def get_content(link: str, return_type: str = "", method: str = "get", ses
                     continue
                 if "NO_PRIVILEGES" in str(respond.url):
                     raise IOError("NO_PRIVILEGES")
+                if "notLoggedIn" in str(respond.url) and allow_locked_content:
+                    return await get_locked_content(link, method=method, return_type=return_type)
                 if any(t in str(respond.url) for t in ("notLoggedIn", "error")):
                     raise BadArgument(
                         f"This page is locked for bots.\n"
@@ -387,7 +389,7 @@ async def get_session(server: str) -> ClientSession:
     return bot.locked_sessions[server]
 
 
-async def get_locked_content(link: str, test_login: bool = False, method: str = "get"):
+async def get_locked_content(link: str, test_login: bool = False, method: str = "get", return_type: str = ""):
     """Get locked content."""
     link = link.split("#")[0].replace("http://", "https://")  # noqa WPS221
     server = link.split("https://", 1)[1].split(".e-sim.org", 1)[0]
@@ -399,9 +401,11 @@ async def get_locked_content(link: str, test_login: bool = False, method: str = 
     tree = None
     try:
         if not test_login:
-            tree = await get_content(link, method=method, session=session)
+            tree = await get_content(link, return_type=return_type, method=method, session=session,
+                                      allow_locked_content=False)
         else:
-            tree = await get_content(base_url + "storage.html", method=method, session=session)
+            tree = await get_content(base_url + "storage.html", method=method, session=session,
+                                      allow_locked_content=False)
         logged = tree.xpath('//*[@id="command"]')
         if any("login.html" in x.action or "Iogin.html" in x.action for x in logged):
             not_logged_in = True
@@ -421,9 +425,11 @@ async def get_locked_content(link: str, test_login: bool = False, method: str = 
                 logger.info(f"Logged in to {server}")
                 if any("login.html" in x.action or "Iogin.html" in x.action for x in logged):
                     raise BadArgument("This command is currently unavailable")
-        tree = await get_content(link, method=method, session=session)
+        tree = await get_content(link, return_type=return_type, method=method, session=session,
+                                  allow_locked_content=False)
     if test_login and not not_logged_in:
-        tree = await get_content(link, method=method, session=session)
+        tree = await get_content(link, return_type=return_type, method=method, session=session,
+                                  allow_locked_content=False)
     return tree
 
 
