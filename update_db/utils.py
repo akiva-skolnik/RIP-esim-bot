@@ -184,12 +184,12 @@ def get_eqs(tree) -> iter:
         eq_link = get_ids_from_path(tree, "//a")[0]
         parameters = []
         values = []
-        for parameter_string in tree.xpath('//p/text()'):
+        for parameter_string, value_string in zip(tree.xpath('//p/text()'), tree.xpath('//p/span/text()')):
             for x in all_parameters:
                 if x in parameter_string.lower():
                     parameters.append(x)
                     try:
-                        values.append(float(parameter_string.split(" ")[-1].replace("%", "").strip()))
+                        values.append(float(value_string.replace("%", "").replace("+", "").strip()))
                         break
                     except:
                         pass

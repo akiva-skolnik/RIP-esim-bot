@@ -742,13 +742,13 @@ def get_eqs(tree: HtmlElement) -> Iterable[Tuple]:
         eq_link = get_ids_from_path(tree, "//a")[0]
         parameters = []
         values = []
-        for full_parameter_string in tree.xpath('//p/text()'):
+        for full_parameter_string, value_string in zip(tree.xpath('//p/text()'), tree.xpath('//p/span/text()')):
             # full_parameter_string = "Increased damage by  8.71%", or "Merged by"
             parameter = normalize_parameter_string(full_parameter_string)
             if parameter:
                 parameters.append(parameter)
                 try:
-                    values.append(float(full_parameter_string.split(" ")[-1].replace("%", "").strip()))
+                    values.append(float(value_string.replace("%", "").replace("+", "").strip()))
                 except ValueError:
                     break  # end of valid parameters for this eq
             else:

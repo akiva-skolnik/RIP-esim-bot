@@ -209,7 +209,7 @@ class General(Cog):
         eqs = []
         for eq_type, parameters, values, eq_link in utils.get_eqs(tree):
             eqs.append(
-                f"**[{eq_type}]({base_url}{eq_link}):** " + ", ".join(
+                f"**[{eq_type}]({base_url}showEquipment.html?id={eq_link}):** " + ", ".join(
                     f"{val} {p}" for val, p in zip(values, parameters)))
             for val, p in zip(values, parameters):
                 if p not in stats:
