@@ -187,8 +187,8 @@ async def update_time(server: str) -> None:
     initial_date_info = {
         "primera": ["Minutes online (since 10/12/20)", "10/12/2020"],
         "luxia": ["Minutes online (since day 1)", "11/02/2022"],
-        "riva": ["Minutes online (since 10/07/26)", "10/07/2026"],
         "runa": ["Minutes online (since day 1)", "28/08/2026"],
+        "nubia": ["Minutes online (since 30/10/26)", "30/10/2026"],
     }
     default_date_info = ["Minutes online (since 19/05/2020)", "19/05/2020"]
 
