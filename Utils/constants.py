@@ -193,7 +193,6 @@ gids = {  # server: (sheet id, time gid, buffs gid)
     "secura": ("10en9SJVsIQz7uGhbXwb9GInnOdcDuE4p7L93un0q6xw", 1876322398, 1820848479),
     "suna": ("1imlsoLdaEb45NnJGmo5T7mQxsjzzTGbrkvqfcR8pMlE", 2061648609, 563437000),
     "alpha": ("1KqxbZ9LqS191wRf1VGLNl-aw6UId9kmUE0k7NfKQdI4", 1445005647, 1812695346),
-    "riva": ("1Wcx5RXFRi_pvDj4hpZa4VQs3TAKmUjKdLT8Kvy8PZdA", 1445005647, 1812695346),
     "runa": ("1pYTOVYOmP4Tq0_3JD4R_A4GgpksAN52xYBX3zPxh5hQ", 1445005647, 1812695346),
     "nubia": ("10EJ9Ap5L9v8TelbY3MWP7WXMuuTbm326qeodtdScMFI", 1445005647, 1812695346),
 }

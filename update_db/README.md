@@ -19,6 +19,7 @@ It gathers information about buffed players, player online time, and market pric
 * **Stay Informed:** Access valuable data directly within the Discord bot.
 
 ## Running the Bot:
+It runs automatically inside the main bot (`main.py`). To run it standalone instead, set `"run_update_db": false` in `config.json` and run:
 ```bash
 python3.12 -m update_db.bot
 ```

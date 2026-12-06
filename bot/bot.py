@@ -121,6 +121,7 @@ class EsimBot(Bot):
         self.premium_servers = (find_one("collection", "premium_guilds") or {"guilds": []})["guilds"]
         self.custom_delay_dict = find_one("collection", "delay")
         self.pool: asyncmy.Pool = None  # type: ignore
+        self.update_db_tasks: list[asyncio.Task] = []
         self.logger = logging.getLogger()
 
     async def setup_hook(self) -> None:
@@ -135,7 +136,17 @@ class EsimBot(Bot):
 
         await load_extensions()
 
+        # The data collector (update_db) runs in this process, sharing the event loop and DB pool.
+        # Set "run_update_db": false in config.json to disable it (e.g. when running it standalone).
+        if self.config.get("run_update_db", not self.config.get("test_mode")):
+            from update_db import bot as update_db
+            self.update_db_tasks = update_db.start_tasks(self.pool)
+
     async def close(self):
+        if self.update_db_tasks:
+            from update_db import bot as update_db
+            await update_db.stop_tasks(self.update_db_tasks)
+            self.update_db_tasks = []
         if self.session:
             await self.session.close()
         for server, session in self.locked_sessions.items():

@@ -55,6 +55,12 @@ async def get_session(locked: bool) -> ClientSession:
     return sessions[key]
 
 
+async def close_sessions() -> None:
+    for session in sessions.values():
+        await session.close()
+    sessions.clear()
+
+
 def get_creds():
     """get creds callback"""
     root = os.path.dirname(os.path.abspath(__file__))

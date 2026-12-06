@@ -11,3 +11,6 @@ pytz
 numpy
 pandas
 asyncmy
+# update_db
+python-dotenv
+gspread-asyncio

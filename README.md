@@ -45,6 +45,6 @@ a donation:
 Your contributions will help ensure the bot's continued improvement and availability for the e-Sim community.
 
 **Note:**
-Some commands assume `update_db/bot.py` is running in the background to update the database with the latest game data.
+The data collector in `update_db/` starts automatically inside `main.py` (set `"run_update_db": false` in `config.json` to disable it).
 
 ## Thank you for your interest!

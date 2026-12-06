@@ -11,12 +11,13 @@ from random import randint
 
 from . import utils
 from Utils import db_utils
-from Utils.constants import gids, config_ids, countries_per_id, countries_per_server, temp_servers
+from Utils.constants import all_servers, gids, config_ids, countries_per_id, countries_per_server, temp_servers
 
 MAX_ERROR_LENGTH = 10000
 
 PRODUCT_SHEET = config_ids["product_sheet_id"]
-servers = {server: v[0] for server, v in reversed(gids.items())}
+# Only active servers (gids may still hold closed ones, which would break the monetary market loop).
+servers = {server: v[0] for server, v in reversed(gids.items()) if server in all_servers}
 
 
 # TODO: split into smaller functions.
@@ -281,43 +282,47 @@ async def update_monetary_market(pool: asyncmy.Pool):
         loop_start_time = time.time()
 
         for server in reversed(list(servers)):
-            base_url = f'https://{server}.e-sim.org/'
-            # get data
-            for country_id in countries_per_server[server]:
-                monetary_market_ration = 0
-                try:
-                    url = f'{base_url}monetaryMarketOffers?sellerCurrencyId=0&buyerCurrencyId={country_id}&page=1'
-                    tree = await utils.get_content(url)
+            try:
+                base_url = f'https://{server}.e-sim.org/'
+                # get data
+                for country_id in countries_per_server[server]:
+                    monetary_market_ration = 0
+                    try:
+                        url = f'{base_url}monetaryMarketOffers?sellerCurrencyId=0&buyerCurrencyId={country_id}&page=1'
+                        tree = await utils.get_content(url)
 
-                    ratios = tree.xpath("//*[@class='ratio']//b/text()")
-                    amounts = tree.xpath("//*[@class='amount']//b/text()")
+                        ratios = tree.xpath("//*[@class='ratio']//b/text()")
+                        amounts = tree.xpath("//*[@class='amount']//b/text()")
 
-                    for ratio, amount in zip(ratios, amounts):
-                        ratio, amount = float(ratio), float(amount)
-                        if ratio * amount > 1:  # ignore offers worth less than 1 gold
-                            monetary_market_ration = ratio
-                            break
-                    if not monetary_market_ration and ratios:
-                        monetary_market_ration = float(ratios[-1])
-                except Exception as e:
-                    print("ERROR update_monetary_market", server, e)
-                mm_per_server[server][str(country_id)] = min(1.4, monetary_market_ration)
-                await asyncio.sleep(0.35)
+                        for ratio, amount in zip(ratios, amounts):
+                            ratio, amount = float(ratio), float(amount)
+                            if ratio * amount > 1:  # ignore offers worth less than 1 gold
+                                monetary_market_ration = ratio
+                                break
+                        if not monetary_market_ration and ratios:
+                            monetary_market_ration = float(ratios[-1])
+                    except Exception as e:
+                        print("ERROR update_monetary_market", server, e)
+                    mm_per_server[server][str(country_id)] = min(1.4, monetary_market_ration)
+                    await asyncio.sleep(0.35)
 
-            # update history
-            today = utils.current_datetime_str('%Y-%m-%d')
-            for country_id, price in mm_per_server[server].items():
-                query = """
-                INSERT INTO collections.mm_history (server, country_id, date, price, count)
-                VALUES (%s, %s, %s, %s, 1)
-                ON DUPLICATE KEY UPDATE count = count + 1
-                """
-                await db_utils.execute_query(pool, query, (server, country_id, today, price))
+                # update history
+                today = utils.current_datetime_str('%Y-%m-%d')
+                for country_id, price in mm_per_server[server].items():
+                    query = """
+                    INSERT INTO collections.mm_history (server, country_id, date, price, count)
+                    VALUES (%s, %s, %s, %s, 1)
+                    ON DUPLICATE KEY UPDATE count = count + 1
+                    """
+                    await db_utils.execute_query(pool, query, (server, country_id, today, price))
 
-            # update db
-            now = utils.current_datetime_str()
-            mm_per_server[server]["last_update"] = now
-            await utils.replace_one("mm", server, mm_per_server[server])
+                # update db
+                now = utils.current_datetime_str()
+                mm_per_server[server]["last_update"] = now
+                await utils.replace_one("mm", server, mm_per_server[server])
+            except Exception:
+                error_traceback = traceback.format_exc()
+                print(server, error_traceback if len(error_traceback) < MAX_ERROR_LENGTH else "monetary_market long error")
 
         now = utils.current_datetime_str()
         values = [["Country Name", "Currency"] + list(servers) + [f"Last update: {now} (game time)."]]
@@ -448,28 +453,42 @@ async def update_prices(pool: asyncmy.Pool, server: str) -> None:
         await asyncio.sleep(max(1000 - time.time() + loop_start_time, 1))
 
 
-async def delay(coro: callable, index: int, seconds: int):
+async def delay(coro, index: int, seconds: int):
     if index > 0:
         await asyncio.sleep(seconds)
     await coro
 
 
-async def main():
-    """Initialize the database pool and start all tasks."""
-    pool = await utils.create_pool()
+def start_tasks(pool: asyncmy.Pool) -> list[asyncio.Task]:
+    """Start all update tasks on the running loop and return them.
 
-    asyncio.create_task(update_monetary_market(pool))
+    The caller must keep the returned list: asyncio only holds weak references to tasks.
+    """
+    tasks = [asyncio.create_task(update_monetary_market(pool))]
     for i, server in enumerate(servers):
-        asyncio.create_task(delay(update_buffs(server), i, 30 + i * 120 // len(servers)))
-        asyncio.create_task(delay(update_prices(pool, server), i, 10 + i * 900 // len(servers)))
-        asyncio.create_task(delay(update_time(server), i, 20 + i * 120 // len(servers)))
+        tasks.append(asyncio.create_task(delay(update_buffs(server), i, 30 + i * 120 // len(servers))))
+        tasks.append(asyncio.create_task(delay(update_prices(pool, server), i, 10 + i * 900 // len(servers))))
+        tasks.append(asyncio.create_task(delay(update_time(server), i, 20 + i * 120 // len(servers))))
+    return tasks
 
+
+async def stop_tasks(tasks: list[asyncio.Task]) -> None:
+    for task in tasks:
+        task.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)
+    await utils.close_sessions()
+
+
+async def main():
+    """Standalone mode: python3.12 -m update_db.bot (normally it runs inside main.py)."""
+    pool = await utils.create_pool()
+    tasks = start_tasks(pool)
     try:
         await asyncio.Future()  # run forever
     finally:
-        if pool:
-            pool.close()
-            await pool.wait_closed()
+        await stop_tasks(tasks)
+        pool.close()
+        await pool.wait_closed()
 
 
 if __name__ == "__main__":
